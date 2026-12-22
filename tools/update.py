@@ -1,0 +1,59 @@
+"""Забирает цены «Азии» и «Глобуса» и пересобирает site/data.json."""
+import json,os,re,sys,time,datetime,urllib.request
+sys.path.insert(0,os.path.dirname(__file__))
+import match, recipes
+ROOT=os.path.join(os.path.dirname(__file__),'..')
+# kcal, protein, fat, carbs per 100 g (approximate reference values)
+N={'oat':(360,12,6,62),'buck':(330,12.6,3.3,62),'rice':(344,6.7,.7,79),'pasta':(350,11,1.3,72),'pearl':(320,9.3,1.1,67),'millet':(342,11.5,3.3,66),'lentil':(300,24,1.5,50),'pea':(300,23,1.6,49),'beans':(300,21,2,47),'flour':(340,10,1.1,73),'bread':(240,8,1.5,48),'lavash':(270,9,1,56),'chicken':(110,23,1.5,0),'thigh':(150,14,10,0),'mince':(250,17,20,0),'fish':(75,16,1,0),'tuna':(120,22,3,0),'egg':(70,6,5,.4),'milk':(58,3,3.2,4.7),'kefir':(50,3,2.5,4),'curd':(120,17,5,2),'sourcream':(206,2.8,20,3.2),'cheese':(350,24,28,0),'butter':(660,.8,72,1.3),'oil':(899,0,99.9,0),'potato':(77,2,.4,16),'onion':(41,1.4,0,8),'carrot':(35,1.3,.1,7),'cabbage':(28,1.8,.1,4.7),'beet':(42,1.5,.1,9),'tomato':(20,1,.2,3.7),'cucumber':(15,.8,.1,2.5),'pepper':(27,1.3,0,5),'greens':(40,3,.5,6),'garlic':(143,6.5,.5,30),'apple':(47,.4,.4,10),'banana':(95,1.5,.2,22),'mandarin':(40,.8,.2,8),'tpaste':(90,4.8,0,19),'sugar':(398,0,0,99.7),'salt':(0,0,0,0),'honey':(310,.8,0,80),'walnut':(650,15,65,7)}
+PANTRY=['oil','salt','sugar','flour','honey','tpaste','garlic']
+
+def get(url):
+    for i in range(4):
+        try:
+            return urllib.request.urlopen(urllib.request.Request(url,headers={'User-Agent':'Mozilla/5.0'}),timeout=90).read()
+        except urllib.error.HTTPError as e:
+            if e.code==404 or i==3: raise
+        except Exception:
+            if i==3: raise
+        time.sleep(10*(i+1))
+
+def state(page):
+    sc=max(re.findall(r'<script[^>]*>(.*?)</script>',page,re.S),key=len).strip()
+    return json.JSONDecoder().raw_decode(sc[sc.find('{'):])[0]
+
+def globus():
+    home=get('https://globus-online.kg/').decode()
+    out={}
+    for c in sorted(set(re.findall(r'/ru-kg/catalog/grocery/category/\w+',home))):
+        try:
+            for p in state(get('https://globus-online.kg'+c).decode())['products']['regular']: out[p['id']]=p
+        except Exception as e: print('globus',c[-12:],e)
+        time.sleep(1.5)
+    return list(out.values())
+
+def main():
+    asia=json.loads(get('https://asia.kg/corp/api/catalog'))['products']
+    glob=globus()
+    print('asia',len(asia),'globus',len(glob))
+    if len(asia)<5000 or len(glob)<5000: sys.exit('Слишком мало товаров, старые цены оставлены')
+    match.load(asia,glob)
+    ing={}
+    for k,(title,base,_,_) in match.I.items():
+        s={}
+        for st in('asia','globus'):
+            best={}
+            for x in match.find(st,k): best.setdefault(x[1],x)
+            s[st]=[[x[3].replace('\xa0',' ').replace('\xad',''),x[1],round(x[2],2),1 if len(x)>4 and x[4] else 0] for x in sorted(best.values())[:5]]
+        if s['asia'] or s['globus']: ing[k]={'t':title,'b':base,'n':N[k],'s':s}
+    photos=json.load(open(os.path.join(ROOT,'photos.json'),encoding='utf-8'))
+    rec=[]
+    for r in recipes.load():
+        if any(k not in ing for k in r['i']): print('нет цены, блюдо скрыто:',r['n']); continue
+        p=photos.get(r['n'])
+        rec.append({'m':r['m'],'n':r['n'],'t':r['t'],'w':r['w'],'i':r['i'],'s':r['s'],'p':p})
+    if len(rec)<40: sys.exit('Не хватает цен для блюд, старые данные оставлены')
+    date=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=6))).strftime('%d.%m.%Y')
+    with open(os.path.join(ROOT,'site','data.json'),'w',encoding='utf-8') as f:
+        json.dump({'date':date,'ing':ing,'rec':rec,'pantry':PANTRY},f,ensure_ascii=False,separators=(',',':'))
+    print('блюд',len(rec),'дата',date)
+main()
