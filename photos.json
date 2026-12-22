@@ -35,8 +35,6 @@
   "lic": "CC BY-SA 4.0",
   "author": "Peachyeung316"
  },
- "Плов праздничный с курицей": {},
- "Картофель по-деревенски": {},
  "Медовик": {
   "file": "90babc55a5.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Honey_cake_Medovik.jpg",
@@ -49,8 +47,6 @@
   "lic": "CC0",
   "author": "Andy Li"
  },
- "Фруктовая тарелка с мандаринами": {},
- "Боул с курицей и овощами": {},
  "Поке с крабовыми палочками": {
   "file": "c571fc4279.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Almighty_steak_(medium_size)_-_Hawaiian_Pok%C3%A9_Bowl_2024-11-30.jpg",
@@ -75,13 +71,10 @@
   "lic": "CC BY-SA 2.0",
   "author": "philip.mallis"
  },
- "Яичница с помидором и хлебом": {},
  "Омлет с сыром": {
   "file": "9353d6c14a.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Cheese_%26_Mushroom_Omelette_-_The_Bystander_Cafe_2023-08-07.jpg",
   "lic": "CC0",
   "author": "Andy Li"
- },
- "Омлет с овощами": {},
- "Варёные яйца с бутербродом": {}
+ }
 }

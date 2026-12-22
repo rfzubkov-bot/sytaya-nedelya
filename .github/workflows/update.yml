@@ -24,7 +24,7 @@ jobs:
           python-version: '3.12'
       - name: Фото
         continue-on-error: true
-        timeout-minutes: 30
+        timeout-minutes: 45
         run: python tools/photos.py
       - name: Цены
         id: prices

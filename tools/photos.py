@@ -17,20 +17,21 @@ def search(q):
         d=json.loads(get('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(p)))
         if 'error' not in d: break
         if i==3: raise RuntimeError(d['error'].get('code'))
-        time.sleep(15*(i+1))
+        time.sleep(30*2**i)
     return sorted(d.get('query',{}).get('pages',{}).values(),key=lambda x:x['index'])
 def main():
     path=os.path.join(ROOT,'photos.json')
     have=json.load(open(path,encoding='utf-8'))
     start=time.time()
+    skip=set(json.load(open(os.path.join(ROOT,'photos_skip.json'),encoding='utf-8')))
     os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
     for r in newyear.load()+recipes.load():
-        if r['n'] in have or time.time()-start>1500: continue
+        if r['n'] in have or time.time()-start>2400: continue
         w=r['q'].split()
         try:
             found=[]
             for q in dict.fromkeys([r['q'],' '.join(w[:2]),w[0]]):
-                found=search(q); time.sleep(2)
+                found=[x for x in search(q) if x['imageinfo'][0]['descriptionurl'] not in skip]; time.sleep(8)
                 if found: break
             if not found: continue
             ii=found[0]['imageinfo'][0]; m=ii['extmetadata']
