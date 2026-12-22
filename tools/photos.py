@@ -19,6 +19,16 @@ def search(q):
         if i==3: raise RuntimeError(d['error'].get('code'))
         time.sleep(30*2**i)
     return sorted(d.get('query',{}).get('pages',{}).values(),key=lambda x:x['index'])
+# уточнённые запросы для блюд, где общий поиск находил не то или ничего
+BETTER={'Плов с курицей':'pilaf chicken carrot','Плов праздничный с курицей':'uzbek plov','Борщ с курицей':'борщ','Жаркое с курицей':'chicken potato stew',
+'Котлеты с макаронами':'котлеты макароны','Тефтели с гречкой':'тефтели','Фаршированный перец':'stuffed peppers','Ленивые голубцы':'golubtsy',
+'Лагман по-домашнему':'lagman','Макароны по-флотски':'pasta minced meat','Винегрет с яйцом':'винегрет','Драники со сметаной':'draniki',
+'Уха из минтая':'ukha','Гуляш с макаронами':'goulash pasta','Картофельное пюре с куриными бёдрами':'chicken drumsticks mashed potatoes',
+'Куриные котлеты с пюре':'cutlet mashed potatoes','Творожная запеканка':'quark casserole','Картофельная запеканка с фаршем':'shepherd pie',
+'Рыба в духовке под сыром':'baked fish cheese','Фаршированные яйца':'deviled eggs','Мясо по-французски с курицей':'chicken gratin tomato cheese',
+'Паста с тунцом':'tuna pasta','Паста с курицей в сметане':'chicken alfredo pasta','Фруктовая тарелка с мандаринами':'mandarin oranges bowl',
+'Молочный суп с вермишелью':'milk noodle soup','Гречка с молоком':'buckwheat milk','Тушёная капуста с курицей':'stewed cabbage meat'}
+
 def main():
     path=os.path.join(ROOT,'photos.json')
     have=json.load(open(path,encoding='utf-8'))
@@ -27,7 +37,7 @@ def main():
     os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
     for r in newyear.load()+recipes.load():
         if r['n'] in have or time.time()-start>2400: continue
-        w=r['q'].split()
+        w=BETTER.get(r['n'],r['q']).split(); r['q']=' '.join(w)
         try:
             found=[]
             for q in dict.fromkeys([r['q'],' '.join(w[:2]),w[0]]):
