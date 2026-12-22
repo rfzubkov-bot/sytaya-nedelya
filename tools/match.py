@@ -65,9 +65,23 @@ I={
 'honey':('Мед','g',r'^мед ',r'ирис'),
 'walnut':('Грецкий орех очищенный','g',r'(^орехи? .*грецк.*очищ|^орехи? .*очищ.*грецк)',r'неочищ'),
 }
+# для этих продуктов общий список исключений не подходит
+SPECIAL={'mayo':('Майонез','g',r'^майонез',r'соус'),
+'sausage':('Колбаса варёная','g',r'^колбаса .*(доктор|молочн)',r'копчен|ливер'),
+'peas':('Горошек консервированный','g',r'горошек',r'суш|замор|свеж|перец|приправ|шоколад'),
+'corn':('Кукуруза консервированная','g',r'^кукуруза',r'палоч|хлопь|замор|поч|поп'),
+'pickles':('Огурцы маринованные','g',r'^огурц',r'вес|свеж'),
+'crab':('Крабовые палочки','g',r'крабов(ые|ых) палоч|палочки крабов',r'чипс|снек'),
+'herring':('Сельдь филе','g',r'^(пресерва )?сельдь.*филе',r'горчич|укроп|томат|вине'),
+'pineapple':('Ананасы консервированные','g',r'^ананас',r'сок|сушен|цукат|вес'),
+'caviar':('Икра красная','g',r'^икра .*(лосос|горбуш|кет|красн)',r'имитир|минтая|мойв|щуч|кабач'),
+'whole':('Курица целая','g',r'(тушка|тушки).*(цыпл|курин|бройл)|^(цыпленок|курица).*(тушка|заморож|охл|зам )|^курица целая',r'копчен|гриль|суп'),
+}
+I.update(SPECIAL)
 def find(store,key):
     title,base,inc,ex=I[key]
     bad=BAD
+    if key in SPECIAL: bad=r'корм|кошек|собак|детск'
     if key=='oil': bad=bad.replace('|крем','')
     if key in('frozveg',): bad=bad.replace('|смесь','')
     if key=='chicken' or key=='thigh': bad=bad.replace('|бульон','')
@@ -84,7 +98,7 @@ def find(store,key):
             if weighed and not sz: pack=1000
             elif sz: pack=sz
             else: continue
-            if pack>5000 or (pack<150 and key not in('garlic','greens','walnut','tpaste')) or (pack<40): continue
+            if pack>5000 or (key=='caviar' and pack>600) or (pack<150 and key not in('garlic','greens','walnut','tpaste','caviar')) or (pack<20): continue
             c.append((price/pack,pack,price,orig,weighed and not sz))
     c.sort()
     return c

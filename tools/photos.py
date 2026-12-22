@@ -1,7 +1,7 @@
 """Скачивает с «Викисклада» свободные фото для блюд, у которых их ещё нет."""
 import json,os,re,sys,time,hashlib,urllib.request,urllib.parse
 sys.path.insert(0,os.path.dirname(__file__))
-import recipes
+import recipes, newyear
 ROOT=os.path.join(os.path.dirname(__file__),'..')
 H={'User-Agent':'sytaya-nedelya/1.0 (https://github.com/rfzubkov-bot/sytaya-nedelya)'}
 def get(url):
@@ -13,14 +13,18 @@ def get(url):
 def search(q):
     p={'action':'query','format':'json','generator':'search','gsrsearch':q+' filetype:bitmap','gsrnamespace':6,'gsrlimit':5,
        'prop':'imageinfo','iiprop':'url|extmetadata','iiurlwidth':500}
-    d=json.loads(get('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(p)))
-    if 'error' in d: raise RuntimeError(d['error'].get('code'))
+    for i in range(4):
+        d=json.loads(get('https://commons.wikimedia.org/w/api.php?'+urllib.parse.urlencode(p)))
+        if 'error' not in d: break
+        if i==3: raise RuntimeError(d['error'].get('code'))
+        time.sleep(15*(i+1))
     return sorted(d.get('query',{}).get('pages',{}).values(),key=lambda x:x['index'])
 def main():
     path=os.path.join(ROOT,'photos.json')
     have=json.load(open(path,encoding='utf-8'))
     start=time.time()
-    for r in recipes.load():
+    os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
+    for r in newyear.load()+recipes.load():
         if r['n'] in have or time.time()-start>1500: continue
         w=r['q'].split()
         try:
