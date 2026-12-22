@@ -34,9 +34,13 @@ def globus():
     home=get('https://globus-online.kg/').decode()
     out={}
     for c in sorted(set(re.findall(r'/ru-kg/catalog/grocery/category/\w+',home))):
-        try:
-            for p in state(get('https://globus-online.kg'+c).decode())['products']['regular']: out[p['id']]=p
-        except Exception as e: print('globus',c[-12:],e)
+        for attempt in range(3):
+            try:
+                for p in state(get('https://globus-online.kg'+c).decode())['products']['regular']: out[p['id']]=p
+                break
+            except urllib.error.HTTPError as e: print('globus',c[-12:],e); break
+            except Exception as e:  # магазин иногда отдаёт неполную страницу
+                print('globus',c[-12:],e); time.sleep(20*(attempt+1))
         time.sleep(1.5)
     return list(out.values())
 
