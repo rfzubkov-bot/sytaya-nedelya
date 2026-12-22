@@ -29,6 +29,28 @@ BETTER={'Плов с курицей':'pilaf chicken carrot','Плов празд
 'Паста с тунцом':'tuna pasta','Паста с курицей в сметане':'chicken alfredo pasta','Фруктовая тарелка с мандаринами':'mandarin oranges bowl',
 'Молочный суп с вермишелью':'milk noodle soup','Гречка с молоком':'buckwheat milk','Тушёная капуста с курицей':'stewed cabbage meat'}
 
+def openverse(q,skip):
+    """Свободные фото из Openverse (в основном Flickr); лимит без ключа небольшой."""
+    p={'q':q,'page_size':10,'license_type':'commercial','mature':'false','category':'photograph'}
+    d=json.loads(get('https://api.openverse.org/v1/images/?'+urllib.parse.urlencode(p)))
+    for x in d.get('results',[]):
+        if x.get('foreign_landing_url') in skip: continue
+        try: data=get('https://api.openverse.org/v1/images/%s/thumb/'%x['id'])
+        except Exception: continue
+        if data[:2]!=b'\xff\xd8' and data[:4]!=b'\x89PNG': continue
+        return data,{'page':x['foreign_landing_url'],'author':(x.get('creator') or '')[:60],
+                     'lic':'CC '+x.get('license','').upper()+' '+(x.get('license_version') or '')}
+
+def commons(q,skip):
+    w=q.split()
+    for t in dict.fromkeys([q,' '.join(w[:2])]):
+        found=[x for x in search(t) if x['imageinfo'][0]['descriptionurl'] not in skip]
+        time.sleep(8)
+        if not found: continue
+        ii=found[0]['imageinfo'][0]; m=ii['extmetadata']
+        return get(ii['thumburl']),{'page':ii['descriptionurl'],'lic':m.get('LicenseShortName',{}).get('value',''),
+                                    'author':re.sub('<[^>]+>','',m.get('Artist',{}).get('value','')).strip()[:60]}
+
 def main():
     path=os.path.join(ROOT,'photos.json')
     have=json.load(open(path,encoding='utf-8'))
@@ -37,20 +59,17 @@ def main():
     os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
     for r in newyear.load()+recipes.load():
         if r['n'] in have or time.time()-start>2400: continue
-        w=BETTER.get(r['n'],r['q']).split(); r['q']=' '.join(w)
-        try:
-            found=[]
-            for q in dict.fromkeys([r['q'],' '.join(w[:2]),w[0]]):
-                found=[x for x in search(q) if x['imageinfo'][0]['descriptionurl'] not in skip]; time.sleep(8)
-                if found: break
-            if not found: continue
-            ii=found[0]['imageinfo'][0]; m=ii['extmetadata']
-            name=hashlib.md5(r['n'].encode()).hexdigest()[:10]+'.jpg'
-            data=get(ii['thumburl'])
-            open(os.path.join(ROOT,'site','photos',name),'wb').write(data)
-            have[r['n']]={'file':name,'page':ii['descriptionurl'],'lic':m.get('LicenseShortName',{}).get('value',''),
-                          'author':re.sub('<[^>]+>','',m.get('Artist',{}).get('value','')).strip()[:60]}
-            json.dump(have,open(path,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
-            print('фото:',r['n'],flush=True); time.sleep(3)
-        except Exception as e: print('нет фото:',r['n'],e,flush=True)
+        q=BETTER.get(r['n'],r['q'])
+        for source in (openverse,commons):
+            try:
+                got=source(q,skip)
+                if not got: continue
+                data,info=got
+                name=hashlib.md5((r['n']+info['page']).encode()).hexdigest()[:10]+'.jpg'
+                open(os.path.join(ROOT,'site','photos',name),'wb').write(data)
+                have[r['n']]=dict(info,file=name)
+                json.dump(have,open(path,'w',encoding='utf-8'),ensure_ascii=False,indent=1)
+                print('фото:',r['n'],source.__name__,flush=True); time.sleep(4)
+                break
+            except Exception as e: print('нет фото:',r['n'],source.__name__,e,flush=True); time.sleep(4)
 main()
