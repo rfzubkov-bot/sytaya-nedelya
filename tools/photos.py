@@ -1,7 +1,7 @@
 """Скачивает с «Викисклада» свободные фото для блюд, у которых их ещё нет."""
 import json,os,re,sys,time,hashlib,urllib.request,urllib.parse
 sys.path.insert(0,os.path.dirname(__file__))
-import recipes, newyear
+import recipes, newyear, premium
 ROOT=os.path.join(os.path.dirname(__file__),'..')
 H={'User-Agent':'sytaya-nedelya/1.0 (https://github.com/rfzubkov-bot/sytaya-nedelya)'}
 def get(url):
@@ -57,7 +57,7 @@ def main():
     start=time.time()
     skip=set(json.load(open(os.path.join(ROOT,'photos_skip.json'),encoding='utf-8')))
     os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
-    for r in newyear.load()+recipes.load():
+    for r in premium.load()+newyear.load()+recipes.load():
         if r['n'] in have or time.time()-start>2400: continue
         q=BETTER.get(r['n'],r['q'])
         for source in (openverse,commons):

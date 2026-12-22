@@ -1,10 +1,10 @@
 """Забирает цены «Азии» и «Глобуса» и пересобирает site/data.json."""
 import json,os,re,sys,time,datetime,urllib.request
 sys.path.insert(0,os.path.dirname(__file__))
-import match, recipes, newyear
+import match, recipes, newyear, premium
 ROOT=os.path.join(os.path.dirname(__file__),'..')
 # kcal, protein, fat, carbs per 100 g (approximate reference values)
-N={'mayo':(620,1,67,2),'sausage':(250,12,22,1.5),'peas':(70,5,.2,12),'corn':(85,3,1,17),'pickles':(16,.8,.1,2.3),'crab':(90,6,1,14),'herring':(220,16,17,0),'pineapple':(60,.3,.1,15),'caviar':(250,31,13,1),'whole':(190,18,13,0),'oat':(360,12,6,62),'buck':(330,12.6,3.3,62),'rice':(344,6.7,.7,79),'pasta':(350,11,1.3,72),'pearl':(320,9.3,1.1,67),'millet':(342,11.5,3.3,66),'lentil':(300,24,1.5,50),'pea':(300,23,1.6,49),'beans':(300,21,2,47),'flour':(340,10,1.1,73),'bread':(240,8,1.5,48),'lavash':(270,9,1,56),'chicken':(110,23,1.5,0),'thigh':(150,14,10,0),'mince':(250,17,20,0),'fish':(75,16,1,0),'tuna':(120,22,3,0),'egg':(70,6,5,.4),'milk':(58,3,3.2,4.7),'kefir':(50,3,2.5,4),'curd':(120,17,5,2),'sourcream':(206,2.8,20,3.2),'cheese':(350,24,28,0),'butter':(660,.8,72,1.3),'oil':(899,0,99.9,0),'potato':(77,2,.4,16),'onion':(41,1.4,0,8),'carrot':(35,1.3,.1,7),'cabbage':(28,1.8,.1,4.7),'beet':(42,1.5,.1,9),'tomato':(20,1,.2,3.7),'cucumber':(15,.8,.1,2.5),'pepper':(27,1.3,0,5),'greens':(40,3,.5,6),'garlic':(143,6.5,.5,30),'apple':(47,.4,.4,10),'banana':(95,1.5,.2,22),'mandarin':(40,.8,.2,8),'tpaste':(90,4.8,0,19),'sugar':(398,0,0,99.7),'salt':(0,0,0,0),'honey':(310,.8,0,80),'walnut':(650,15,65,7)}
+N={'steak':(220,19,16,0),'lamb':(230,17,18,0),'salmon':(180,20,11,0),'shrimp':(95,20,1.5,0),'parmesan':(390,36,27,3),'mozzarella':(280,22,21,2),'cream':(206,2.8,20,4),'olive':(899,0,99.9,0),'mushroom':(27,4.3,1,0.1),'avocado':(160,2,15,2),'duck':(200,19,14,0),'olives':(145,1,15,4),'mayo':(620,1,67,2),'sausage':(250,12,22,1.5),'peas':(70,5,.2,12),'corn':(85,3,1,17),'pickles':(16,.8,.1,2.3),'crab':(90,6,1,14),'herring':(220,16,17,0),'pineapple':(60,.3,.1,15),'caviar':(250,31,13,1),'whole':(190,18,13,0),'oat':(360,12,6,62),'buck':(330,12.6,3.3,62),'rice':(344,6.7,.7,79),'pasta':(350,11,1.3,72),'pearl':(320,9.3,1.1,67),'millet':(342,11.5,3.3,66),'lentil':(300,24,1.5,50),'pea':(300,23,1.6,49),'beans':(300,21,2,47),'flour':(340,10,1.1,73),'bread':(240,8,1.5,48),'lavash':(270,9,1,56),'chicken':(110,23,1.5,0),'thigh':(150,14,10,0),'mince':(250,17,20,0),'fish':(75,16,1,0),'tuna':(120,22,3,0),'egg':(70,6,5,.4),'milk':(58,3,3.2,4.7),'kefir':(50,3,2.5,4),'curd':(120,17,5,2),'sourcream':(206,2.8,20,3.2),'cheese':(350,24,28,0),'butter':(660,.8,72,1.3),'oil':(899,0,99.9,0),'potato':(77,2,.4,16),'onion':(41,1.4,0,8),'carrot':(35,1.3,.1,7),'cabbage':(28,1.8,.1,4.7),'beet':(42,1.5,.1,9),'tomato':(20,1,.2,3.7),'cucumber':(15,.8,.1,2.5),'pepper':(27,1.3,0,5),'greens':(40,3,.5,6),'garlic':(143,6.5,.5,30),'apple':(47,.4,.4,10),'banana':(95,1.5,.2,22),'mandarin':(40,.8,.2,8),'tpaste':(90,4.8,0,19),'sugar':(398,0,0,99.7),'salt':(0,0,0,0),'honey':(310,.8,0,80),'walnut':(650,15,65,7)}
 PANTRY=['oil','salt','sugar','flour','honey','tpaste','garlic']
 
 # пока своего снимка нет, показываем действительно похожее блюдо с пометкой
@@ -44,7 +44,7 @@ def main():
     asia=json.loads(get('https://asia.kg/corp/api/catalog'))['products']
     glob=globus()
     print('asia',len(asia),'globus',len(glob))
-    if len(asia)<5000 or len(glob)<5000: sys.exit('Слишком мало товаров, старые цены оставлены')
+    if len(asia)<5000 or len(glob)<9000: sys.exit('Слишком мало товаров, старые цены оставлены')
     match.load(asia,glob)
     ing={}
     for k,(title,base,_,_) in match.I.items():
@@ -56,13 +56,13 @@ def main():
         if s['asia'] or s['globus']: ing[k]={'t':title,'b':base,'n':N[k],'s':s}
     photos=json.load(open(os.path.join(ROOT,'photos.json'),encoding='utf-8'))
     rec=[]
-    for r in recipes.load()+newyear.load():
+    for r in recipes.load()+newyear.load()+premium.load():
         if any(k not in ing for k in r['i']): print('нет цены, блюдо скрыто:',r['n']); continue
         p=photos.get(r['n'])
         if not p:
             s=photos.get(SIMILAR.get(r['n']))
             if s: p=dict(s,similar=True)
-        rec.append({'g':r.get('g'),'trend':r.get('trend',False),'m':r['m'],'n':r['n'],'t':r['t'],'w':r['w'],'i':r['i'],'s':r['s'],'p':p})
+        rec.append({'g':r.get('g'),'trend':r.get('trend',False),'lux':r.get('lux',False),'m':r['m'],'n':r['n'],'t':r['t'],'w':r['w'],'i':r['i'],'s':r['s'],'p':p})
     if len(rec)<40: sys.exit('Не хватает цен для блюд, старые данные оставлены')
     date=datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=6))).strftime('%d.%m.%Y')
     with open(os.path.join(ROOT,'site','data.json'),'w',encoding='utf-8') as f:
