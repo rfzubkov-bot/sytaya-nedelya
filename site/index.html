@@ -20,6 +20,7 @@ input[type=number],select{width:100%;padding:12px 14px;border-radius:14px;border
 input[type=checkbox]{accent-color:var(--acc)}
 .chips{display:flex;flex-wrap:wrap;gap:8px}.chips label{border:1.5px solid var(--line);border-radius:99px;padding:7px 14px;cursor:pointer}.chips label:has(:checked){border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
 .kbju{font-weight:700;font-size:14px;margin:4px 0}.trend{color:var(--acc);font-weight:800}
+.openbtn{display:block;text-align:center;border:2px solid var(--acc);color:var(--acc);border-radius:99px;padding:12px;font-weight:800}
 .two{display:flex;gap:10px}.two>div{flex:1;min-width:0}.home{margin-top:14px}.home .chips{margin-top:10px}.home .chips label,.home button{font-size:14px;padding:4px 10px}
 .ny{display:block;font-size:18px;cursor:pointer}.acts button.on{background:var(--acc2);border-color:var(--acc2);color:var(--on)}
 button{font:inherit;font-weight:700;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}
@@ -48,7 +49,7 @@ a{color:var(--acc)}summary{cursor:pointer;list-style:none}li{margin-bottom:6px}.
 <label class="f">Какая техника есть</label><div class="chips" id="tech"></div>
 <label class="f">Не едим</label><div class="chips" id="no"></div>
 <div class="chips" style="margin-top:12px"><label><input type="checkbox" id="twice" checked> обед и ужин на 2 дня</label><label><input type="checkbox" id="home"> масло, соль, сахар, мука есть дома</label></div>
-<details class="home"><summary><b>🏠 Уже есть дома</b> <span class="mut">отметьте, это не войдёт в покупки</span></summary><div class="chips" id="have"></div><div id="stockbox"></div></details>
+<details class="home"><summary class="openbtn">🏠 Что уже есть дома — отметить ▾</summary><p class="mut">Отмеченные продукты не войдут в покупки.</p><div class="chips" id="have"></div><div id="stockbox"></div></details>
 <button class="main" id="go" disabled type="submit">Подобрать продукты</button>
 </form>
 <div id="out"></div>
