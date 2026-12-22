@@ -35,18 +35,8 @@
   "lic": "CC BY-SA 4.0",
   "author": "Peachyeung316"
  },
- "Плов праздничный с курицей": {
-  "file": "e2b267c244.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Baghala_polo.jpg",
-  "lic": "CC BY-SA 4.0",
-  "author": "مانفی"
- },
- "Картофель по-деревенски": {
-  "file": "f017ab1ee3.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Saveloy_with_potato_wedges.jpg",
-  "lic": "CC BY-SA 2.0",
-  "author": "Remy Sharp"
- },
+ "Плов праздничный с курицей": {},
+ "Картофель по-деревенски": {},
  "Медовик": {
   "file": "90babc55a5.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Honey_cake_Medovik.jpg",
@@ -59,18 +49,8 @@
   "lic": "CC0",
   "author": "Andy Li"
  },
- "Фруктовая тарелка с мандаринами": {
-  "file": "4a51ef5a12.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Fruit_on_a_plate_2019_G1.jpg",
-  "lic": "Public domain",
-  "author": "George Chernilevsky"
- },
- "Боул с курицей и овощами": {
-  "file": "51f83b8acc.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Oyakodon_003.jpg",
-  "lic": "CC0",
-  "author": "Ocdp"
- },
+ "Фруктовая тарелка с мандаринами": {},
+ "Боул с курицей и овощами": {},
  "Поке с крабовыми палочками": {
   "file": "c571fc4279.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Almighty_steak_(medium_size)_-_Hawaiian_Pok%C3%A9_Bowl_2024-11-30.jpg",
@@ -95,28 +75,13 @@
   "lic": "CC BY-SA 2.0",
   "author": "philip.mallis"
  },
- "Яичница с помидором и хлебом": {
-  "file": "833e4cc944.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Hunan_cuisine,_stir-fried_tomato_with_eggs.jpg",
-  "lic": "CC BY 3.0",
-  "author": "Huangdan2060"
- },
+ "Яичница с помидором и хлебом": {},
  "Омлет с сыром": {
   "file": "9353d6c14a.jpg",
   "page": "https://commons.wikimedia.org/wiki/File:Cheese_%26_Mushroom_Omelette_-_The_Bystander_Cafe_2023-08-07.jpg",
   "lic": "CC0",
   "author": "Andy Li"
  },
- "Омлет с овощами": {
-  "file": "a5ff368edb.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Ejjeh.jpg",
-  "lic": "CC BY-SA 4.0",
-  "author": "Esoterisme"
- },
- "Варёные яйца с бутербродом": {
-  "file": "78e9359fb7.jpg",
-  "page": "https://commons.wikimedia.org/wiki/File:Easter_breakfast_in_Serbia_(close-up).jpg",
-  "lic": "CC BY-SA 4.0",
-  "author": "Petar Milošević"
- }
+ "Омлет с овощами": {},
+ "Варёные яйца с бутербродом": {}
 }
