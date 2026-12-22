@@ -43,7 +43,7 @@ def main():
         for st in('asia','globus'):
             best={}
             for x in match.find(st,k): best.setdefault(x[1],x)
-            s[st]=[[x[3].replace('\xa0',' ').replace('\xad',''),x[1],round(x[2],2),1 if len(x)>4 and x[4] else 0] for x in sorted(best.values())[:5]]
+            s[st]=[[x[3].replace('\xa0',' ').replace('\xad',''),x[1],round(x[2],2),1 if len(x)>4 and x[4] else 0,round(match.OLD.get((st,x[3]),0),2)] for x in sorted(best.values())[:5]]
         if s['asia'] or s['globus']: ing[k]={'t':title,'b':base,'n':N[k],'s':s}
     photos=json.load(open(os.path.join(ROOT,'photos.json'),encoding='utf-8'))
     rec=[]
