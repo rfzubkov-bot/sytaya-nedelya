@@ -42,7 +42,8 @@ a{color:var(--acc)}summary{cursor:pointer;list-style:none}li{margin-bottom:6px}.
 <label class="f" for="store">Где покупаем</label>
 <select id="store"><option value="both">Где дешевле (оба магазина)</option><option value="asia">Только «Азия»</option><option value="globus">Только «Глобус»</option></select>
 <label class="f" for="people">Сколько человек</label><input id="people" type="number" min="1" max="12" value="1">
-<label class="f" for="budget">Бюджет на неделю, сом</label><input id="budget" type="number" min="500" step="100" value="3000">
+<div id="daysbox"><label class="f">На какие дни покупаем</label><div class="chips" id="days"></div></div>
+<label class="f" for="budget">Бюджет на эти дни, сом</label><input id="budget" type="number" min="500" step="100" value="3000">
 <label class="f">Какая техника есть</label><div class="chips" id="tech"></div>
 <label class="f">Не едим</label><div class="chips" id="no"></div>
 <div class="chips" style="margin-top:12px"><label><input type="checkbox" id="twice" checked> обед и ужин на 2 дня</label><label><input type="checkbox" id="home"> масло, соль, сахар, мука есть дома</label></div>
@@ -52,6 +53,8 @@ a{color:var(--acc)}summary{cursor:pointer;list-style:none}li{margin-bottom:6px}.
 </main>
 <script>
 let D;
+['Пн','Вт','Ср','Чт','Пт','Сб','Вс'].forEach((n,i)=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" value="${i}" checked> ${n}`;document.getElementById('days').append(l)});
+const plural=n=>n+(n===1?' день':n<5?' дня':' дней');
 const $=s=>document.getElementById(s);
 const MEAL={b:'Завтрак',l:'Обед',d:'Ужин'},DAYS=['Понедельник','Вторник','Среда','Четверг','Пятница','Суббота','Воскресенье'],SN={asia:'Азия',globus:'Глобус'};
 const NO={'курицу':['chicken','thigh'],'говядину':['mince'],'рыбу':['fish','tuna'],'молочное':['milk','kefir','curd','sourcream','cheese','butter'],'яйца':['egg'],'орехи':['walnut'],'грибы и бобовые':['lentil','pea','beans'],'лук':['onion']};
@@ -81,13 +84,13 @@ function need(plan,cfg){const t={};for(const day of plan)for(const id of day)if(
 function basket(plan,cfg,store=cfg.store){const items=[];let total=0;for(const [k,v] of Object.entries(need(plan,cfg))){if(cfg.home&&D.pantry.includes(k))continue;const b=buy(k,v,store);if(!b)continue;items.push({k,need:v,...b});total+=b.cost}return{items,total}}
 function allowed(cfg){const bad=new Set(cfg.no.flatMap(n=>NO[n]||[]));const p={b:[],l:[],d:[]};D.rec.forEach((r,i)=>{if(r.m!=='n'&&!banned.includes(r.n)&&!Object.keys(r.i).some(k=>bad.has(k))&&canCook(r,cfg.tech||['stove','oven']))p[r.m].push(i)});return p}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
-function randomPlan(pool,twice){
-  const col=m=>{const ids=shuffle(pool[m]);if(!ids.length)return Array(7).fill(null);const step=twice&&m!=='b'?2:1;return Array.from({length:7},(_,d)=>ids[Math.floor(d/step)%ids.length])};
+function randomPlan(pool,twice,n){
+  const col=m=>{const ids=shuffle(pool[m]);if(!ids.length)return Array(n).fill(null);const step=twice&&m!=='b'?2:1;return Array.from({length:n},(_,d)=>ids[Math.floor(d/step)%ids.length])};
   const b=col('b'),l=col('l'),d=col('d');return b.map((x,i)=>[x,l[i],d[i]]);
 }
 function make(cfg){
   const pool=allowed(cfg);let fit=[],cheap=null;
-  for(let i=0;i<700;i++){const plan=randomPlan(pool,cfg.twice),c=basket(plan,cfg).total;
+  for(let i=0;i<700;i++){const plan=randomPlan(pool,cfg.twice,(cfg.days||[0,1,2,3,4,5,6]).length),c=basket(plan,cfg).total;
     if(!cheap||c<cheap.c)cheap={plan,c};if(c<=cfg.budget)fit.push({plan,c})}
   if(!fit.length)return cheap.plan;
   return fit[Math.random()*fit.length|0].plan;
@@ -97,11 +100,11 @@ const amount=(k,v)=>D.ing[k].b==='pc'?Math.ceil(v)+' шт':k==='greens'?Math.cei
 function render(){
   if(!S)return;const {cfg,plan}=S,bk=basket(plan,cfg);
   const over=bk.total-cfg.budget;
-  let h=`<div class="card"><div class="mut">Покупки на неделю</div><div class="total">${fmt(bk.total)}</div><div class="${over>0?'warn':'mut'}">${over>0?'Выше бюджета на '+fmt(over):'Остаётся '+fmt(-over)}</div></div>
+  let h=`<div class="card"><div class="mut">Покупки на ${plural(plan.length)}</div><div class="total">${fmt(bk.total)}</div><div class="${over>0?'warn':'mut'}">${over>0?'Выше бюджета на '+fmt(over):'Остаётся '+fmt(-over)}</div></div>
   <nav>${[['menu','Меню'],['list','Покупки'],['cmp','Сравнение']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</nav>`;
   if(tab==='menu')plan.forEach((day,d)=>{
     let sum=[0,0,0,0];day.forEach(id=>id!=null&&kcal(id).forEach((x,j)=>sum[j]+=x));
-    h+=`<h2>${DAYS[d]}</h2><div class="mut">${Math.round(sum[0])} ккал · Б ${Math.round(sum[1])} · Ж ${Math.round(sum[2])} · У ${Math.round(sum[3])} на человека</div>`+day.map((id,m)=>{
+    h+=`<h2>${DAYS[cfg.days?cfg.days[d]:d]}</h2><div class="mut">${Math.round(sum[0])} ккал · Б ${Math.round(sum[1])} · Ж ${Math.round(sum[2])} · У ${Math.round(sum[3])} на человека</div>`+day.map((id,m)=>{
       const mm='bld'[m];if(id==null)return `<div class="row"><div class="mut">${MEAL[mm]}: нет подходящих блюд</div></div>`;const r=D.rec[id];
       return `<div class="dish"><div class="side">${photo(r)}<b>≈ ${fmt(price(id,cfg))}</b></div><div class="grow"><div class="mut">${MEAL[mm]} · ${r.t} мин${tag(r)}</div>${bju(id)}<details data-k="${d}${m}"><summary><b>${esc(r.n)}</b><div class="mut">подробный рецепт</div></summary>${recipe(r,cfg)}</details><div class="acts"><button data-pick="${d},${m}">Заменить</button><button data-ban="${d},${m}">Больше не предлагать</button></div>${pick===d+','+m?picker(mm,id,cfg):''}</div></div>`}).join('')});
   if(tab==='menu'&&banned.length)h+=`<button id="unban">Вернуть убранные блюда (${banned.length})</button>`;
@@ -140,9 +143,9 @@ function renderNY(){
    +`<h2>Покупки</h2>`+(listHtml(bk,got)||'<p class="mut">Отметьте блюда выше.</p>');
   open.forEach(k=>{const e=document.querySelector(`details[data-k="${k}"]`);if(e)e.open=true});
 }
-$('ny').addEventListener('change',()=>{const on=$('ny').checked;$('go').textContent=on?'Подобрать новогодний стол':'Составить меню';$('budget').value=on?5000:3000;if(on&&$('people').value==='1')$('people').value=4;$('out').textContent='';if(!on&&S)render()});
-function readCfg(){return{store:$('store').value,people:Math.max(1,+$('people').value||1),budget:+$('budget').value||0,no:[...document.querySelectorAll('#no input:checked')].map(e=>e.value),tech:[...document.querySelectorAll('#tech input:checked')].map(e=>e.value),twice:$('twice').checked,home:$('home').checked}}
-$('form').addEventListener('submit',e=>{e.preventDefault();const cfg=readCfg();if($('ny').checked){ny=nyMake(cfg);renderNY();$('out').scrollIntoView({behavior:'smooth'});return}S={cfg,plan:make(cfg),got:{}};tab='menu';render();$('out').scrollIntoView({behavior:'smooth'})});
+$('ny').addEventListener('change',()=>{const on=$('ny').checked;$('daysbox').hidden=on;$('go').textContent=on?'Подобрать новогодний стол':'Составить меню';$('budget').value=on?5000:3000;if(on&&$('people').value==='1')$('people').value=4;$('out').textContent='';if(!on&&S)render()});
+function readCfg(){return{days:[...document.querySelectorAll('#days input:checked')].map(e=>+e.value),store:$('store').value,people:Math.max(1,+$('people').value||1),budget:+$('budget').value||0,no:[...document.querySelectorAll('#no input:checked')].map(e=>e.value),tech:[...document.querySelectorAll('#tech input:checked')].map(e=>e.value),twice:$('twice').checked,home:$('home').checked}}
+$('form').addEventListener('submit',e=>{e.preventDefault();const cfg=readCfg();if(!$('ny').checked&&!cfg.days.length){$('out').textContent='Отметьте хотя бы один день.';return}if($('ny').checked){ny=nyMake(cfg);renderNY();$('out').scrollIntoView({behavior:'smooth'});return}S={cfg,plan:make(cfg),got:{}};tab='menu';render();$('out').scrollIntoView({behavior:'smooth'})});
 $('out').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.dataset.ny){const i=+t.dataset.ny;ny.sel=ny.sel.includes(i)?ny.sel.filter(x=>x!==i):[...ny.sel,i];renderNY();return}
@@ -157,7 +160,7 @@ $('out').addEventListener('click',e=>{
 const saveBan=()=>{try{localStorage.setItem('banned',JSON.stringify(banned))}catch(e){}};
 $('out').addEventListener('change',e=>{const k=e.target.dataset.got;if(!k)return;if($('ny').checked){ny.got[k]=e.target.checked;renderNY()}else{S.got[k]=e.target.checked;render()}});
 fetch('data.json',{cache:'no-cache'}).then(r=>r.json()).then(d=>{D=d;$('go').disabled=false;
-try{const w=JSON.parse(localStorage.getItem('week'));if(w){const c=w.cfg;$('store').value=c.store;$('people').value=c.people;$('budget').value=c.budget;$('twice').checked=c.twice;$('home').checked=c.home;if(c.tech)document.querySelectorAll('#tech input').forEach(e=>e.checked=c.tech.includes(e.value));document.querySelectorAll('#no input').forEach(e=>e.checked=c.no.includes(e.value));
+try{const w=JSON.parse(localStorage.getItem('week'));if(w){const c=w.cfg;$('store').value=c.store;$('people').value=c.people;$('budget').value=c.budget;$('twice').checked=c.twice;$('home').checked=c.home;if(c.days)document.querySelectorAll('#days input').forEach(e=>e.checked=c.days.includes(+e.value));if(c.tech)document.querySelectorAll('#tech input').forEach(e=>e.checked=c.tech.includes(e.value));document.querySelectorAll('#no input').forEach(e=>e.checked=c.no.includes(e.value));
   S={cfg:c,got:w.got||{},plan:w.plan.map(d=>d.map(n=>{const i=D.rec.findIndex(r=>r.n===n);return i<0?null:i}))};tab=w.tab||'menu';render()}}catch(e){}
 }).catch(()=>{$('out').textContent='Не удалось загрузить цены. Обновите страницу.'});
 </script></body></html>
