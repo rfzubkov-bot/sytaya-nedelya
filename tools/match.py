@@ -1,6 +1,7 @@
 import json,re
 A=[]; G=[]
 items=[]
+IDS={}  # название товара Глобуса -> id для ссылки
 OLD={}  # (магазин, название) -> цена до скидки
 def clean(s): return s.replace('\xad','').replace('\xa0',' ').lower().replace('ё','е')
 def size(t):
@@ -11,7 +12,8 @@ def size(t):
     elif v<5: v*=1000
     return v
 def load(A,G):
-    items.clear(); OLD.clear()
+    items.clear(); OLD.clear(); IDS.clear()
+    for p in G: IDS[p['longTitle']]=p['id']
     for p in A:
         if p.get('old') and p['old']>p['price']: OLD[('asia',p['ru'])]=p['old']
     for p in G:

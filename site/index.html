@@ -24,7 +24,7 @@ input[type=checkbox]{accent-color:var(--acc)}
 .two{display:flex;gap:10px}.two>div{flex:1;min-width:0}.home{margin-top:14px}.home .chips{margin-top:10px}.home .chips label,.home button{font-size:14px;padding:4px 10px}
 .ny{display:block;font-size:18px;cursor:pointer}.acts button.on{background:var(--acc2);border-color:var(--acc2);color:var(--on)}
 button{font:inherit;font-weight:700;border-radius:99px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;cursor:pointer}
-button.main{background:var(--acc);color:var(--on);border:0;width:100%;padding:16px;font-size:17px;margin-top:18px}button:disabled{opacity:.5}
+button.main{background:var(--acc);color:var(--on);border:0;width:100%;padding:16px;font-size:17px;margin-top:18px}button:disabled{opacity:.5}.buy{display:inline-block;margin-top:4px;font-weight:800;text-decoration:none}.empty{margin:10px 0;padding:10px;border:1.5px dashed var(--line);border-radius:18px}
 nav{display:flex;gap:6px;position:sticky;top:8px;z-index:2;background:var(--card);padding:6px;border-radius:99px;box-shadow:var(--shadow)}nav button{flex:1;border:0}nav button.on{background:var(--acc);color:var(--on)}
 .total{font:800 38px Lora,Georgia,serif;color:var(--acc2)}.warn{color:var(--warn)}
 .dish{background:var(--card);border-radius:22px;overflow:hidden;margin:12px 0;box-shadow:var(--shadow)}
@@ -51,7 +51,7 @@ a{color:var(--acc)}summary{cursor:pointer;list-style:none}li{margin-bottom:6px}.
 <label class="f">Не едим</label><div class="chips" id="no"></div>
 <div class="chips" style="margin-top:12px"><label><input type="checkbox" id="twice"> обед и ужин на 2 дня</label><label><input type="checkbox" id="home"> масло, соль, сахар, мука есть дома</label></div>
 <details class="home"><summary class="openbtn">🏠 Что уже есть дома — отметить ▾</summary><p class="mut">Отмеченные продукты не войдут в покупки.</p><div class="chips" id="have"></div><div id="stockbox"></div></details>
-<button class="main" id="go" disabled type="submit">Подобрать продукты</button>
+<button class="main" id="go" disabled type="submit">Предложить блюда</button>
 </form>
 <div id="out"></div>
 </main>
@@ -82,10 +82,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function buy(k,need,store){
   const g=D.ing[k];let best=null;
   const stores=store==='both'?['asia','globus']:[store];
-  const scan=list=>{for(const st of list)for(const [name,pack,price,weighed,old] of g.s[st]){
+  const scan=list=>{for(const st of list)for(const [name,pack,price,weighed,old,id] of g.s[st]){
     let qty,cost;
     if(weighed){qty=Math.ceil(need/50)*50;cost=price*qty/1000}else{qty=Math.ceil(need/pack-1e-9);cost=qty*price}
-    if(!best||cost<best.cost)best={st,name,pack,price,weighed,qty,cost,save:old?cost*(old/price-1):0}}};
+    if(!best||cost<best.cost)best={st,name,pack,price,weighed,qty,cost,id,save:old?cost*(old/price-1):0}}};
   scan(stores);
   if(!best){scan(['asia','globus']);if(best)best.other=true}
   return best;
@@ -138,41 +138,58 @@ const sale=x=>x.save>=1?` <span class="trend">акция −${fmt(x.save)}</span
 const extras=bk=>(bk.saved>=1?`<div class="trend">Экономия по акциям: ${fmt(bk.saved)}</div>`:'')+(bk.home.length?`<div class="mut">Из дома: ${bk.home.map(k=>esc(D.ing[k].t)).join(', ')}</div>`:'');
 const amount=(k,v)=>D.ing[k].b==='pc'?Math.ceil(v)+' шт':k==='greens'?Math.ceil(v/50)+' пуч.':v>=1000?(v/1000).toFixed(1).replace('.',',')+' кг':Math.round(v)+' г';
 const extra=id=>Object.keys(D.rec[id].i).filter(k=>!(S.have||[]).includes(k)&&!(S.cfg.have||[]).includes(k)&&!(S.cfg.stock||{})[k]&&!(S.cfg.home&&D.pantry.includes(k)));
-function renderDraft(){
-  const {cfg,plan}=S,bk=basket(plan,cfg),over=bk.total-cfg.budget,n=plan.length,gaps=plan.some(d=>d.slice(0,3).includes(null)),gone=cfg.removed||[];
-  const groups=[['Мясо, рыба, яйца',['chicken','thigh','mince','fish','tuna','egg','whole','sausage','crab','herring']],['Молочное',['milk','kefir','curd','sourcream','cheese','butter']],['Овощи и фрукты',['potato','onion','carrot','cabbage','beet','tomato','cucumber','pepper','greens','garlic','apple','banana','mandarin']],['Крупы, хлеб и остальное',null]];
-  const used=new Set(groups.flatMap(g=>g[1]||[]));
-  $('out').innerHTML=`<div class="card"><div class="mut">Шаг 2 из 3 · продукты на ${plural(n)}</div><div class="total">${fmt(bk.total)}</div><div class="${over>0?'warn':'mut'}">${over>0?'Выше бюджета на '+fmt(over):'Остаётся '+fmt(-over)} · в день выходит ${fmt(bk.total/n)} из ${fmt(cfg.budget/n)}</div>${extras(bk)}${gaps?'<p class="warn">Без убранных продуктов на часть приёмов пищи блюд не хватает.</p>':''}${over<-cfg.budget*.12?'<p class="mut">Больше на эти дни и людей потратить не получается без лишних повторов и переедания.</p>':''}<p class="mut">Не хотите какой-то продукт — нажмите ✕, набор пересчитается.</p></div>`
-  +groups.map(([title,keys])=>{const it=bk.items.filter(x=>keys?keys.includes(x.k):!used.has(x.k));return it.length?`<div class="card"><h2 style="margin-top:0">${title}</h2>${it.map(x=>`<div class="row"><div><b>${esc(D.ing[x.k].t)}</b><div class="mut">${amount(x.k,x.need)} · ${SN[x.st]}${sale(x)}</div></div><div class="num">${fmt(x.cost)} <button data-drop="${x.k}" aria-label="Убрать ${esc(D.ing[x.k].t)}">✕</button></div></div>`).join('')}</div>`:''}).join('')
-  +(gone.length?`<div class="card"><div class="mut">Убраны (нажмите, чтобы вернуть)</div><div class="chips">${gone.map(k=>`<button data-back="${k}">${esc(D.ing[k].t)}</button>`).join('')}</div></div>`:'')
-  +'<button class="main" data-ok="1">Подтвердить продукты и показать меню</button><p><button data-redo="1">Предложить другой набор</button></p>';
-  save();
+const ASIA_EDA='https://eda.yandex.kg/ru-kg/retail/aziya_kg';
+const link=x=>x.st==='globus'?'https://globus-online.kg/ru-kg/'+(x.id?'good/'+x.id:'search?text='+encodeURIComponent(x.name)):ASIA_EDA;
+const out=(url,text,cls)=>`<a class="${cls||'buy'}" href="${url}" target="_blank" rel="noopener">${text}</a>`;
+function dishCard(d,m,cfg){
+  const mm='bldkk'[m],id=S.plan[d][m],key=d+','+m;
+  const acts=id==null?`<button data-pick="${key}">+ ${mm==='k'?'Перекус':'Выбрать: '+MEAL[mm].toLowerCase()}</button>`
+    :`<button data-pick="${key}">Заменить</button><button data-all="${key}">На все дни</button><button data-clear="${key}">Убрать</button><button data-ban="${key}">Не предлагать</button>`;
+  if(id==null)return `<div class="empty"><div class="acts">${acts}</div>${pick===key?picker(mm,id,cfg):''}</div>`;
+  const r=D.rec[id];
+  return `<div class="dish"><div class="side">${photo(r)}<b>≈ ${fmt(price(id,cfg))}</b></div><div class="grow"><div class="mut">${MEAL[mm]} · ${r.t} мин${tag(r)}</div>${bju(id)}<details data-k="${d}${m}"><summary><b>${esc(r.n)}</b><div class="mut">подробный рецепт</div></summary>${recipe(r,cfg)}</details><div class="acts">${acts}</div>${pick===key?picker(mm,id,cfg):''}</div></div>`;
+}
+function daysHtml(){
+  const {cfg,plan}=S;
+  return plan.map((day,d)=>{const sum=[0,0,0,0];day.forEach(id=>id!=null&&kcal(id).forEach((x,j)=>sum[j]+=x));
+    const snack=day[3]==null&&day[4]==null;
+    return `<h2>${DAYS[cfg.days?cfg.days[d]:d]}</h2><div class="mut">${Math.round(sum[0])} ккал · Б ${Math.round(sum[1])} · Ж ${Math.round(sum[2])} · У ${Math.round(sum[3])} на человека</div>`
+      +[0,1,3,4,2].filter(m=>m<3||day[m]!=null||(m===3&&snack)).map(m=>dishCard(d,m,cfg)).join('')}).join('');
+}
+const money=(bk,cfg,title)=>{const over=bk.total-cfg.budget;return `<div class="card"><div class="mut">${title}</div><div class="total">${fmt(bk.total)}</div><div class="${over>0?'warn':'mut'}">${over>0?'Выше бюджета на '+fmt(over):'Из '+fmt(cfg.budget)+' остаётся '+fmt(-over)}</div>${extras(bk)}</div>`};
+function renderChoose(){
+  const {cfg,plan}=S,bk=basket(plan,cfg),any=plan.flat().some(x=>x!=null);
+  $('out').innerHTML=money(bk,cfg,`Шаг 2 из 3 · выберите блюда на ${plural(plan.length)}`)
+    +`<p class="mut">Мы предложили меню под ваш бюджет. Меняйте любое блюдо, сумма пересчитается.</p><div class="acts"><button data-redo="1">Предложить другие</button><button data-empty="1">Выберу всё сам</button></div>`
+    +daysHtml()
+    +(banned.length?`<p><button id="unban">Вернуть убранные блюда (${banned.length})</button></p>`:'')
+    +`<button class="main" data-ok="1" ${any?'':'disabled'}>Блюда выбраны — собрать продукты</button>`;
 }
 const save=()=>{try{localStorage.setItem('week',JSON.stringify({...S,plan:S.plan.map(d=>d.map(i=>i==null?null:D.rec[i].n)),tab}))}catch(e){}};
 function render(){
-  if(!S)return;if(S.ok===false)return renderDraft();const {cfg,plan}=S,bk=basket(plan,cfg);
-  const over=bk.total-cfg.budget;
-  let h=`<div class="card"><div class="mut">Покупки на ${plural(plan.length)}</div><div class="total">${fmt(bk.total)}</div><div class="${over>0?'warn':'mut'}">${over>0?'Выше бюджета на '+fmt(over):'Остаётся '+fmt(-over)}</div>${extras(bk)}</div>
-  <nav>${[['menu','Меню'],['list','Покупки'],['cmp','Сравнение']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</nav>`;
-  if(tab==='menu')plan.forEach((day,d)=>{
-    let sum=[0,0,0,0];day.forEach(id=>id!=null&&kcal(id).forEach((x,j)=>sum[j]+=x));
-    h+=`<h2>${DAYS[cfg.days?cfg.days[d]:d]}</h2><div class="mut">${Math.round(sum[0])} ккал · Б ${Math.round(sum[1])} · Ж ${Math.round(sum[2])} · У ${Math.round(sum[3])} на человека</div>`+day.map((id,m)=>{
-      const mm='bldkk'[m];if(id==null&&mm==='k')return '';if(id==null)return `<div class="row"><div class="mut">${MEAL[mm]}: нет подходящих блюд</div></div>`;const r=D.rec[id];
-      return `<div class="dish"><div class="side">${photo(r)}<b>≈ ${fmt(price(id,cfg))}</b></div><div class="grow"><div class="mut">${MEAL[mm]} · ${r.t} мин${tag(r)}</div>${bju(id)}<details data-k="${d}${m}"><summary><b>${esc(r.n)}</b><div class="mut">подробный рецепт</div></summary>${recipe(r,cfg)}</details><div class="acts"><button data-pick="${d},${m}">Заменить</button><button data-ban="${d},${m}">Больше не предлагать</button></div>${pick===d+','+m?picker(mm,id,cfg):''}</div></div>`}).join('')});
-  if(tab==='menu'&&banned.length)h+=`<button id="unban">Вернуть убранные блюда (${banned.length})</button>`;
+  if(!S)return;
+  const open=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.k);
+  const reopen=()=>open.forEach(k=>{const e=document.querySelector(`details[data-k="${k}"]`);if(e)e.open=true});
+  if(S.ok===false){renderChoose();reopen();save();return}
+  const {cfg,plan}=S,bk=basket(plan,cfg);
+  let h=money(bk,cfg,`Шаг 3 из 3 · продукты на ${plural(plan.length)}`)
+    +`<nav>${[['list','Покупки'],['menu','Меню и рецепты'],['cmp','Сравнение']].map(([k,n])=>`<button data-tab="${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</nav>`;
+  if(tab==='menu')h+=daysHtml();
   if(tab==='list'){
-    for(const st of ['asia','globus']){const it=bk.items.filter(x=>x.st===st);if(!it.length)continue;
-      h+=`<div class="card"><h2 style="margin-top:0">${SN[st]} · ${fmt(it.reduce((a,x)=>a+x.cost,0))}</h2>`+it.map(x=>`<div class="row ${S.got[x.k]?'done':''}"><div><label><input type="checkbox" data-got="${x.k}" ${S.got[x.k]?'checked':''}> <b>${esc(D.ing[x.k].t)}</b></label><div class="mut">${esc(x.name)}${x.other?' · в выбранном магазине не нашлось':''}${sale(x)}</div></div><div class="num">${fmt(x.cost)}<div class="mut">${x.weighed?amount(x.k,x.qty):x.qty+' уп.'}</div></div></div>`).join('')+'</div>'}
-    h+=S.bought?'<p class="mut">Остатки записаны, в следующий раз они не войдут в покупки.</p>':'<button class="main" data-bought="1">Купил — запомнить остатки</button><p class="mut">Запоминаются только продукты, которые долго хранятся: крупы, макароны, масло, консервы и похожее.</p>';
+    h+='<p class="mut">Купите в магазине по списку или закажите онлайн. Приложение не может само положить товары в корзину: откройте товар и нажмите «в корзину» на сайте магазина.</p>';
+    for(const st of ['globus','asia']){const it=bk.items.filter(x=>x.st===st);if(!it.length)continue;
+      h+=`<div class="card"><h2 style="margin-top:0">${SN[st]} · ${fmt(it.reduce((a,x)=>a+x.cost,0))}</h2>`
+        +(st==='asia'?`<p>${out(ASIA_EDA,'Открыть «Азию» в Яндекс Еде ↗')}</p>`:'')
+        +it.map(x=>`<div class="row ${S.got[x.k]?'done':''}"><div><label><input type="checkbox" data-got="${x.k}" ${S.got[x.k]?'checked':''}> <b>${esc(D.ing[x.k].t)}</b></label><div class="mut">${esc(x.name)}${x.other?' · в выбранном магазине не нашлось':''}${sale(x)}</div>${st==='globus'?out(link(x),'Открыть товар ↗'):''}</div><div class="num">${fmt(x.cost)}<div class="mut">${x.weighed?amount(x.k,x.qty):x.qty+' уп.'}</div></div></div>`).join('')+'</div>'}
+    h+=S.bought?'<p class="mut">Остатки записаны, в следующий раз они не войдут в покупки.</p>':'<button class="main" data-bought="1">Купил — запомнить остатки</button><p class="mut">Запоминаются только продукты, которые долго хранятся.</p>';
     h+='<button id="copy">Скопировать список</button>';
   }
   if(tab==='cmp'){
     h+='<div class="card">'+[['asia','Всё в «Азии»'],['globus','Всё в «Глобусе»'],['both','Каждый товар там, где дешевле']].map(([s,n])=>{const b=basket(plan,cfg,s),o=b.items.filter(x=>x.other).length;return `<div class="row"><div>${n}${o?`<div class="mut">${o} поз. взяты из другого магазина</div>`:''}</div><div class="num"><b>${fmt(b.total)}</b></div></div>`}).join('')+'</div>';
   }
-  h+='<p><button data-edit="1">← Изменить продукты</button></p>';
+  h+='<p><button data-edit="1">← Изменить блюда</button></p>';
   h+=`<p class="mut">Цены сняты ${D.date} с сайтов магазинов и могут отличаться на полке. У «Азии» взят каталог для корпоративных закупок. КБЖУ приблизительные.</p>`;
-  const open=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.k);
-  $('out').innerHTML=h;open.forEach(k=>{const e=document.querySelector(`details[data-k="${k}"]`);if(e)e.open=true});
+  $('out').innerHTML=h;reopen();
   save();
 }
 const icon=n=>(([[/суп|Борщ|Щи|Уха|Свекольник/,'🍲'],[/салат|Винегрет|нарезка|Мимоза/,'🥗'],[/Паста|Макарон|Лагман|Гуляш/,'🍝'],[/[Пп]лов|Рис|Гречк|Перлов|Чечевиц|[Кк]аша/,'🍚'],[/[Кк]отлет|Тефтел|голубц|перец|фарш/,'🍛'],[/[Кк]ур|[Жж]аркое|Мясо/,'🍗'],[/[Рр]ыб/,'🐟'],[/[Тт]ворог|запеканка/,'🧁'],[/Фрукт/,'🍊'],[/[Фф]асол|[Рр]агу|капуст|картош|Драники/,'🥔']]).find(x=>x[0].test(n))||[0,'🍽️'])[1];
@@ -181,7 +198,7 @@ const price=(id,cfg)=>Object.entries(D.rec[id].i).reduce((a,[k,v])=>{const g=buy
 const bju=id=>{const [k,p,f,c]=kcal(id).map(Math.round);return `<div class="kbju">${k} ккал · Б ${p} · Ж ${f} · У ${c} <span class="mut">взрослая порция${S&&S.cfg.kids||$('kids').value>0?', детская ≈ '+Math.round(k*.6)+' ккал':''}</span></div>`};
 const tag=r=>(r.trend?' · <span class="trend">модное</span>':'')+(r.lux?' · <span class="trend">⭐ особое</span>':'');
 function recipe(r,cfg){return `<p><b>Продукты</b></p><ul>${Object.entries(r.i).map(([k,v])=>`<li>${esc(D.ing[k].t)} — ${amount(k,v*cfg.people)}</li>`).join('')}</ul><p class="mut">Соль и специи по вкусу.</p><p><b>Приготовление</b></p><ol>${r.s.map(x=>`<li>${esc(x)}</li>`).join('')}</ol>${r.p&&r.p.page?`<p class="mut">Фото для примера: <a href="${esc(r.p.page)}">${esc(r.p.author||'автор')}</a>, ${esc(r.p.lic)}</p>`:''}`}
-function picker(mm,cur,cfg){return '<div class="picker">'+allowed(cfg)[mm].filter(i=>i!==cur).sort((a,b)=>extra(a).length-extra(b).length).map(i=>`<button data-set="${i}">${photo(D.rec[i])}<span>${esc(D.rec[i].n)}<br><span class="mut">${D.rec[i].t} мин · продуктов на ${fmt(price(i,cfg))} · ${Math.round(kcal(i)[0])} ккал${D.rec[i].trend?' · модное':''}<br>${extra(i).length?'докупить: '+extra(i).map(k=>esc(D.ing[k].t)).join(', '):'из ваших продуктов'}</span></span></button>`).join('')+'</div>'}
+function picker(mm,cur,cfg){return '<div class="picker">'+allowed(cfg)[mm].filter(i=>i!==cur).map(i=>[i,price(i,cfg)]).sort((a,b)=>a[1]-b[1]).map(([i,c])=>`<button data-set="${i}">${photo(D.rec[i])}<span>${esc(D.rec[i].n)}${D.rec[i].lux?' ⭐':''}<br><span class="mut">≈ ${fmt(c)} · ${D.rec[i].t} мин · ${Math.round(kcal(i)[0])} ккал</span></span></button>`).join('')+'</div>'}
 // новогодний стол
 const NY={s:'Салаты',a:'Закуски',h:'Горячее',d:'Сладкое'};
 let ny=null;
@@ -194,7 +211,7 @@ function nyMake(cfg){const ids=nyFit(cfg),max={s:8,a:8,h:5,d:5},target=cfg.budge
     if(Math.random()<.4&&sel.length&&!sel.includes(id)){const out=sel[Math.random()*sel.length|0];next=next.filter(x=>x!==out)}
     const s=score(next);if(s<=sc){sel=next;sc=s}}
   return{cfg,sel,got:{}}}
-function listHtml(bk,got){return ['asia','globus'].map(st=>{const it=bk.items.filter(x=>x.st===st);return it.length?`<div class="card"><h2 style="margin-top:0">${SN[st]} · ${fmt(it.reduce((a,x)=>a+x.cost,0))}</h2>`+it.map(x=>`<div class="row ${got[x.k]?'done':''}"><div><label><input type="checkbox" data-got="${x.k}" ${got[x.k]?'checked':''}> <b>${esc(D.ing[x.k].t)}</b></label><div class="mut">${esc(x.name)}${sale(x)}</div></div><div class="num">${fmt(x.cost)}<div class="mut">${x.weighed?amount(x.k,x.qty):x.qty+' уп.'}</div></div></div>`).join('')+'</div>':''}).join('')}
+function listHtml(bk,got){return ['asia','globus'].map(st=>{const it=bk.items.filter(x=>x.st===st);return it.length?`<div class="card"><h2 style="margin-top:0">${SN[st]} · ${fmt(it.reduce((a,x)=>a+x.cost,0))}</h2>`+it.map(x=>`<div class="row ${got[x.k]?'done':''}"><div><label><input type="checkbox" data-got="${x.k}" ${got[x.k]?'checked':''}> <b>${esc(D.ing[x.k].t)}</b></label><div class="mut">${esc(x.name)}${sale(x)}</div>${out(link(x),st==='globus'?'Открыть товар ↗':'Азия в Яндекс Еде ↗')}</div><div class="num">${fmt(x.cost)}<div class="mut">${x.weighed?amount(x.k,x.qty):x.qty+' уп.'}</div></div></div>`).join('')+'</div>':''}).join('')}
 function renderNY(){
   const {cfg,sel,got}=ny,bk=basket([sel],cfg),over=bk.total-cfg.budget,ids=nyFit(cfg);
   const open=[...document.querySelectorAll('details[open]')].map(e=>e.dataset.k);
@@ -205,7 +222,7 @@ function renderNY(){
 }
 $('ny').addEventListener('change',()=>{const on=$('ny').checked;$('daysbox').hidden=on;$('go').textContent=on?'Подобрать новогодний стол':'Подобрать продукты';$('budget').value=on?5000:3000;if(on&&$('people').value==='1')$('people').value=4;$('out').textContent='';if(!on&&S)render()});
 function readCfg(){return{days:[...document.querySelectorAll('#days input:checked')].map(e=>+e.value),store:$('store').value,adults:Math.max(1,+$('people').value||1),kids:Math.max(0,+$('kids').value||0),people:Math.max(1,+$('people').value||1)+0.6*Math.max(0,+$('kids').value||0),have:[...document.querySelectorAll('#have input:checked')].map(e=>e.value),stock:{...stock},budget:+$('budget').value||0,no:[...document.querySelectorAll('#no input:checked')].map(e=>e.value),tech:[...document.querySelectorAll('#tech input:checked')].map(e=>e.value),twice:$('twice').checked,home:$('home').checked}}
-$('form').addEventListener('submit',e=>{e.preventDefault();const cfg=readCfg();if(!$('ny').checked&&!cfg.days.length){$('out').textContent='Отметьте хотя бы один день.';return}if($('ny').checked){ny=nyMake(cfg);renderNY();$('out').scrollIntoView({behavior:'smooth'});return}S={cfg,plan:make(cfg),got:{},ok:false};tab='menu';render();$('out').scrollIntoView({behavior:'smooth'})});
+$('form').addEventListener('submit',e=>{e.preventDefault();const cfg=readCfg();pick=null;if(!$('ny').checked&&!cfg.days.length){$('out').textContent='Отметьте хотя бы один день.';return}if($('ny').checked){ny=nyMake(cfg);renderNY();$('out').scrollIntoView({behavior:'smooth'});return}S={cfg,plan:make(cfg),got:{},ok:false};tab='list';render();$('out').scrollIntoView({behavior:'smooth'})});
 $('stockbox').addEventListener('click',e=>{const k=e.target.dataset.unstock;if(k){delete stock[k];saveStock()}});
 $('out').addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
@@ -216,9 +233,12 @@ $('out').addEventListener('click',e=>{
     S.bought=true;saveStock();render();return}
   if(t.dataset.drop){S.cfg.removed=[...(S.cfg.removed||[]),t.dataset.drop];S.plan=make(S.cfg);render();return}
   if(t.dataset.back){S.cfg.removed=S.cfg.removed.filter(k=>k!==t.dataset.back);S.plan=make(S.cfg);render();return}
-  if(t.dataset.redo){S.plan=make(S.cfg);render();return}
-  if(t.dataset.ok){S.ok=true;S.have=Object.keys(need(S.plan,S.cfg));tab='menu';render();$('out').scrollIntoView();return}
-  if(t.dataset.edit){S.ok=false;render();$('out').scrollIntoView();return}
+  if(t.dataset.redo){S.plan=make(S.cfg);pick=null;render();return}
+  if(t.dataset.empty){S.plan=S.plan.map(()=>[null,null,null,null,null]);pick=null;render();return}
+  if(t.dataset.clear){const [d,m]=t.dataset.clear.split(',').map(Number);S.plan[d][m]=null;pick=null;render();return}
+  if(t.dataset.all){const [d,m]=t.dataset.all.split(',').map(Number),id=S.plan[d][m];S.plan.forEach(day=>day[m]=id);pick=null;render();return}
+  if(t.dataset.ok){S.ok=true;S.bought=false;S.got={};pick=null;tab='list';render();$('out').scrollIntoView();return}
+  if(t.dataset.edit){S.ok=false;pick=null;render();$('out').scrollIntoView();return}
   if(t.dataset.tab){tab=t.dataset.tab;render()}
   if(t.dataset.pick){pick=pick===t.dataset.pick?null:t.dataset.pick;render()}
   if(t.dataset.set!==undefined){const [d,m]=pick.split(',').map(Number);S.plan[d][m]=+t.dataset.set;pick=null;render()}
