@@ -13,7 +13,7 @@ def size(t):
     return v
 def load(A,G):
     items.clear(); OLD.clear(); IDS.clear()
-    for p in G: IDS[p['longTitle']]=p['id']
+    for p in G: IDS[p['longTitle'].replace('\xa0',' ')]=p['id']
     for p in A:
         if p.get('old') and p['old']>p['price']: OLD[('asia',p['ru'])]=p['old']
     for p in G:
