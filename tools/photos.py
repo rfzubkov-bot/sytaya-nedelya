@@ -55,10 +55,11 @@ def main():
     path=os.path.join(ROOT,'photos.json')
     have=json.load(open(path,encoding='utf-8'))
     start=time.time()
+    none=set(json.load(open(os.path.join(ROOT,'photos_none.json'),encoding='utf-8')))
     skip=set(json.load(open(os.path.join(ROOT,'photos_skip.json'),encoding='utf-8')))
     os.makedirs(os.path.join(ROOT,'site','photos'),exist_ok=True)
     for r in premium.load()+newyear.load()+recipes.load():
-        if r['n'] in have or time.time()-start>1800: continue
+        if r['n'] in none or r['n'] in have or time.time()-start>1800: continue
         q=BETTER.get(r['n'],r['q'])
         for source in (openverse,commons):
             try:
